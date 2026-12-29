@@ -5,7 +5,7 @@
 // deferrable btree_gist exclusion constraint that stops two live blocks overlapping on one day, a
 // partial unique index (one running block per user) and a case-insensitive unique index on area
 // names. test/schema.int.test.ts compares this file with the migrated database so the two cannot
-// drift. See docs/DATABASE.md and docs/adr/0002.
+// drift. See docs/DATABASE.md and docs/adr/0004.
 
 generator client {
   provider               = "prisma-client"

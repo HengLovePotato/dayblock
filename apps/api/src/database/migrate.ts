@@ -4,7 +4,7 @@
  * Progress is stored in Prisma's `_prisma_migrations` table using the same columns and SHA-256
  * checksum that Prisma uses, so this runner and `prisma migrate deploy` are interchangeable on one
  * database. Shipping a small runner keeps Prisma's native schema engine out of the production image
- * and out of restricted build networks (docs/adr/0002).
+ * and out of restricted build networks (docs/adr/0004).
  *
  *   tsx src/database/migrate.ts           apply pending migrations to DATABASE_URL
  *   tsx src/database/migrate.ts --reset   drop the public schema first (development and tests only)

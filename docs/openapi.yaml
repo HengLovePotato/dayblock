@@ -1,0 +1,1916 @@
+openapi: 3.0.0
+paths:
+  /api/health:
+    get:
+      operationId: HealthController_check
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthDto"
+      summary: Liveness and database check, used by Docker health checks.
+      tags:
+        - health
+  /api/auth/register:
+    post:
+      operationId: AuthController_register
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseDto"
+      summary: Create an account and start a session (sets the session cookie).
+      tags:
+        - auth
+  /api/auth/login:
+    post:
+      operationId: AuthController_login
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseDto"
+      summary: Sign in with email and password (sets the session cookie).
+      tags:
+        - auth
+  /api/auth/logout:
+    post:
+      operationId: AuthController_logout
+      parameters: []
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: End the current session and clear the cookie.
+      tags:
+        - auth
+  /api/auth/session:
+    get:
+      operationId: AuthController_session
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionDto"
+      summary: |-
+        The current session's user, or `user: null` when signed out. Public, so the web app can check
+        for a session without provoking a 401.
+      tags:
+        - auth
+  /api/auth/me:
+    get:
+      operationId: AuthController_me
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+      security:
+        - cookie: []
+      summary: The signed-in user's profile and planner settings.
+      tags:
+        - auth
+    patch:
+      operationId: AuthController_update
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingsDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDto"
+      security:
+        - cookie: []
+      summary: Update name, time zone, working hours and planner settings.
+      tags:
+        - auth
+  /api/areas:
+    get:
+      operationId: AreasController_list
+      parameters:
+        - name: includeArchived
+          required: false
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AreaDto"
+      security:
+        - cookie: []
+      summary: Your areas, active first, with their open task counts.
+      tags:
+        - areas
+    post:
+      operationId: AreasController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAreaDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AreaDto"
+      security:
+        - cookie: []
+      summary: Create an area such as "Deep work" or "Admin".
+      tags:
+        - areas
+  /api/areas/{id}:
+    patch:
+      operationId: AreasController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAreaDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AreaDto"
+      security:
+        - cookie: []
+      summary: Rename, recolour, archive or unarchive an area.
+      tags:
+        - areas
+    delete:
+      operationId: AreasController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: Delete an area. Its tasks stay, without an area.
+      tags:
+        - areas
+  /api/tasks:
+    get:
+      operationId: TasksController_list
+      parameters:
+        - name: status
+          required: false
+          in: query
+          description: OPEN (default), DONE, DROPPED or ALL.
+          schema:
+            type: string
+            enum:
+              - OPEN
+              - DONE
+              - DROPPED
+              - ALL
+        - name: areaId
+          required: false
+          in: query
+          schema:
+            format: uuid
+            type: string
+        - name: q
+          required: false
+          in: query
+          description: Case-insensitive search in titles.
+          schema:
+            maxLength: 100
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 500
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskDto"
+      security:
+        - cookie: []
+      summary: Tasks with logged, scheduled, forecast and still-needed minutes. Open tasks by default.
+      tags:
+        - tasks
+    post:
+      operationId: TasksController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetailDto"
+      security:
+        - cookie: []
+      tags:
+        - tasks
+  /api/tasks/{id}:
+    get:
+      operationId: TasksController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetailDto"
+      security:
+        - cookie: []
+      summary: One task with every block planned for it.
+      tags:
+        - tasks
+    patch:
+      operationId: TasksController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetailDto"
+      security:
+        - cookie: []
+      tags:
+        - tasks
+    delete:
+      operationId: TasksController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: Delete a task without logged time (409 TASK_HAS_HISTORY otherwise; drop it instead).
+      tags:
+        - tasks
+  /api/tasks/{id}/complete:
+    post:
+      operationId: TasksController_complete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetailDto"
+      security:
+        - cookie: []
+      summary: Mark done. Planned blocks from today on are removed; logged time feeds calibration.
+      tags:
+        - tasks
+  /api/tasks/{id}/drop:
+    post:
+      operationId: TasksController_drop
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetailDto"
+      security:
+        - cookie: []
+      summary: Drop a task you won't do. Planned blocks from today on are removed.
+      tags:
+        - tasks
+  /api/tasks/{id}/reopen:
+    post:
+      operationId: TasksController_reopen
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetailDto"
+      security:
+        - cookie: []
+      summary: Reopen a done or dropped task.
+      tags:
+        - tasks
+  /api/days/{date}:
+    get:
+      operationId: DaysController_get
+      parameters:
+        - name: date
+          required: true
+          in: path
+          description: Local date, YYYY-MM-DD
+          schema:
+            example: 2026-12-30
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayDto"
+      security:
+        - cookie: []
+      summary: A day's blocks, free gaps and totals, with missed blocks flagged.
+      tags:
+        - days
+  /api/days/{date}/plan:
+    post:
+      operationId: DaysController_plan
+      parameters:
+        - name: date
+          required: true
+          in: path
+          description: Local date, YYYY-MM-DD
+          schema:
+            example: 2026-12-30
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanRequestDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanResultDto"
+      security:
+        - cookie: []
+      summary: |-
+        "Plan my day": place open tasks into free time using learned estimates. Preview by default;
+        send `apply: true` to create the blocks. Today is planned from now on; past days are refused.
+      tags:
+        - days
+  /api/days/{date}/reflow:
+    post:
+      operationId: DaysController_reflow
+      parameters:
+        - name: date
+          required: true
+          in: path
+          description: Local date, YYYY-MM-DD
+          schema:
+            example: 2026-12-30
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReflowRequestDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReflowResultDto"
+      security:
+        - cookie: []
+      summary: |-
+        "I'm running late": push movable blocks forward from now (or `from`), around events and pinned
+        blocks. Blocks that no longer fit are bumped (skipped) when applied.
+      tags:
+        - days
+  /api/days/{date}/review:
+    get:
+      operationId: DaysController_review
+      parameters:
+        - name: date
+          required: true
+          in: path
+          description: Local date, YYYY-MM-DD
+          schema:
+            example: 2026-12-30
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayReviewDto"
+      security:
+        - cookie: []
+      summary: "End-of-day review: planned against done, estimate accuracy and what carries over."
+      tags:
+        - days
+  /api/blocks:
+    post:
+      operationId: BlocksController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBlockDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockDto"
+      security:
+        - cookie: []
+      summary: Put a task, event or break on a day. 409 OVERLAP names the block in the way.
+      tags:
+        - blocks
+  /api/blocks/{id}:
+    patch:
+      operationId: BlocksController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBlockDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockDto"
+      security:
+        - cookie: []
+      summary: Move, resize, rename (events and breaks) or pin a block.
+      tags:
+        - blocks
+    delete:
+      operationId: BlocksController_remove
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "204":
+          description: ""
+      security:
+        - cookie: []
+      summary: Delete a block that is not running or finished.
+      tags:
+        - blocks
+  /api/blocks/{id}/start:
+    post:
+      operationId: BlocksController_start
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockDto"
+      security:
+        - cookie: []
+      summary: Start the timer on one of today's task blocks (one running block at a time).
+      tags:
+        - blocks
+  /api/blocks/{id}/finish:
+    post:
+      operationId: BlocksController_finish
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinishBlockDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockDto"
+      security:
+        - cookie: []
+      summary: Finish a running block, or log a planned one afterwards. Optionally finish the task too.
+      tags:
+        - blocks
+  /api/blocks/{id}/stop:
+    post:
+      operationId: BlocksController_stop
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockDto"
+      security:
+        - cookie: []
+      summary: Cancel a running block's timer without logging time.
+      tags:
+        - blocks
+  /api/blocks/{id}/reopen:
+    post:
+      operationId: BlocksController_reopen
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockDto"
+      security:
+        - cookie: []
+      summary: "Undo a finish: the block is planned again and its logged time removed."
+      tags:
+        - blocks
+  /api/blocks/{id}/skip:
+    post:
+      operationId: BlocksController_skip
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockDto"
+      security:
+        - cookie: []
+      summary: Skip a planned block; its time becomes free and its task needs planning again.
+      tags:
+        - blocks
+  /api/blocks/{id}/restore:
+    post:
+      operationId: BlocksController_restore
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockDto"
+      security:
+        - cookie: []
+      summary: Bring a skipped block back, if its time is still free.
+      tags:
+        - blocks
+  /api/insights/calibration:
+    get:
+      operationId: InsightsController_calibration
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalibrationReportDto"
+      security:
+        - cookie: []
+      summary: How long your work really takes compared with your estimates, overall and per area.
+      tags:
+        - insights
+  /api/insights/week:
+    get:
+      operationId: InsightsController_week
+      parameters:
+        - name: date
+          required: false
+          in: query
+          description: Any date in the week (Monday–Sunday). Defaults to today.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeekDto"
+      security:
+        - cookie: []
+      summary: Planned and logged focus time per day for one week, split by area, with last week's total.
+      tags:
+        - insights
+info:
+  title: Dayblock API
+  description: 'Time-blocking day plans: areas, tasks, blocks, "Plan my day", reflow, reviews and estimate calibration. Days are local calendar dates and times are local HH:MM in your time zone. Authenticate with the session cookie set by /auth/login or with `Authorization: Bearer <token>`. Errors use `{ "error": { "code", "message", "details" } }`.'
+  version: 0.1.0
+  contact: {}
+tags: []
+servers: []
+components:
+  securitySchemes:
+    cookie:
+      type: apiKey
+      in: cookie
+      name: dayblock_session
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    HealthDto:
+      type: object
+      properties: {}
+    RegisterDto:
+      type: object
+      properties:
+        email:
+          type: string
+          description: Sign-in email; stored lower-case.
+          maxLength: 254
+          format: email
+        password:
+          type: string
+          description: At least 8 characters.
+          minLength: 8
+          maxLength: 128
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        timezone:
+          type: string
+          description: IANA time zone, e.g. "Asia/Kuala_Lumpur". Defaults to UTC.
+          maxLength: 64
+      required:
+        - email
+        - password
+        - displayName
+    UserDto:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        displayName:
+          type: string
+        timezone:
+          type: string
+        dayStart:
+          type: string
+          description: Working window start, "HH:MM".
+        dayEnd:
+          type: string
+          description: Working window end, "HH:MM".
+        bufferMinutes:
+          type: number
+        minChunkMinutes:
+          type: number
+        maxBlockMinutes:
+          type: number
+        createdAt:
+          type: string
+      required:
+        - id
+        - email
+        - displayName
+        - timezone
+        - dayStart
+        - dayEnd
+        - bufferMinutes
+        - minChunkMinutes
+        - maxBlockMinutes
+        - createdAt
+    AuthResponseDto:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserDto"
+        token:
+          type: string
+          description: "The session token, for API clients that send `Authorization: Bearer`. Browsers use the cookie."
+        expiresAt:
+          type: string
+      required:
+        - user
+        - token
+        - expiresAt
+    LoginDto:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+        - email
+        - password
+    SessionDto:
+      type: object
+      properties:
+        user:
+          nullable: true
+          description: Null when there is no valid session.
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/UserDto"
+      required:
+        - user
+    UpdateSettingsDto:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        timezone:
+          type: string
+          description: IANA time zone that decides what "today" and "now" mean.
+          maxLength: 64
+        dayStart:
+          type: string
+          description: Start of the working window, "HH:MM".
+        dayEnd:
+          type: string
+          description: End of the working window, "HH:MM" (at least an hour after the start).
+        bufferMinutes:
+          type: number
+          description: Gap the planner keeps between blocks (0–30).
+          minimum: 0
+          maximum: 30
+        minChunkMinutes:
+          type: number
+          description: Shortest task block the planner will create (10–120).
+          minimum: 10
+          maximum: 120
+        maxBlockMinutes:
+          type: number
+          description: Longest task block before work is split (30–240, not below the minimum chunk).
+          minimum: 30
+          maximum: 240
+    AreaDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        color:
+          enum:
+            - slate
+            - blue
+            - teal
+            - green
+            - amber
+            - orange
+            - rose
+            - violet
+          type: string
+        archived:
+          type: boolean
+        openTasks:
+          type: number
+          description: Open tasks in this area.
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - color
+        - archived
+        - openTasks
+        - createdAt
+    CreateAreaDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: 1–40 characters, unique per user ignoring case.
+          minLength: 1
+          maxLength: 40
+        color:
+          type: string
+          enum: &a1
+            - slate
+            - blue
+            - teal
+            - green
+            - amber
+            - orange
+            - rose
+            - violet
+      required:
+        - name
+    UpdateAreaDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        color:
+          type: string
+          enum: *a1
+        archived:
+          type: boolean
+          description: Archived areas keep their history but cannot take new tasks.
+    AreaRefDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+          enum:
+            - slate
+            - blue
+            - teal
+            - green
+            - amber
+            - orange
+            - rose
+            - violet
+      required:
+        - id
+        - name
+        - color
+    FactorDto:
+      type: object
+      properties:
+        factor:
+          type: number
+        samples:
+          type: number
+        confident:
+          type: boolean
+        source:
+          type: string
+          description: "AREA: learned for the task's area. OVERALL: learned across areas. DEFAULT: not enough data yet."
+          enum:
+            - AREA
+            - OVERALL
+            - DEFAULT
+      required:
+        - factor
+        - samples
+        - confident
+        - source
+    TaskDto:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        notes:
+          type: string
+        estimateMinutes:
+          type: number
+        priority:
+          type: string
+          enum: &a2
+            - HIGH
+            - NORMAL
+            - LOW
+        dueDate:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: &a3
+            - OPEN
+            - DONE
+            - DROPPED
+        closedAt:
+          type: string
+          nullable: true
+        area:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/AreaRefDto"
+        loggedMinutes:
+          type: number
+          description: Minutes worked so far (finished blocks).
+        scheduledMinutes:
+          type: number
+          description: Minutes on the plan from today onwards.
+        forecastMinutes:
+          type: number
+          description: The estimate scaled by the learned factor.
+        neededMinutes:
+          type: number
+          description: Minutes "Plan my day" would still place; 0 for closed tasks.
+        factor:
+          $ref: "#/components/schemas/FactorDto"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - notes
+        - estimateMinutes
+        - priority
+        - dueDate
+        - status
+        - closedAt
+        - area
+        - loggedMinutes
+        - scheduledMinutes
+        - forecastMinutes
+        - neededMinutes
+        - factor
+        - createdAt
+        - updatedAt
+    CreateTaskDto:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        notes:
+          type: string
+          maxLength: 2000
+        estimateMinutes:
+          type: number
+          description: Your guess in minutes (5–600).
+          minimum: 5
+          maximum: 600
+        priority:
+          type: string
+          enum:
+            - HIGH
+            - NORMAL
+            - LOW
+        dueDate:
+          type: string
+          nullable: true
+          description: YYYY-MM-DD, or null for no due date.
+        areaId:
+          type: string
+          nullable: true
+          description: One of your active areas, or null.
+          format: uuid
+      required:
+        - title
+        - estimateMinutes
+    TaskBlockDto:
+      type: object
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+        start:
+          type: string
+        end:
+          type: string
+        status:
+          type: string
+        actualMinutes:
+          type: number
+          nullable: true
+      required:
+        - id
+        - date
+        - start
+        - end
+        - status
+        - actualMinutes
+    TaskDetailDto:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        notes:
+          type: string
+        estimateMinutes:
+          type: number
+        priority:
+          enum: *a2
+          type: string
+        dueDate:
+          type: string
+          nullable: true
+        status:
+          enum: *a3
+          type: string
+        closedAt:
+          type: string
+          nullable: true
+        area:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/AreaRefDto"
+        loggedMinutes:
+          type: number
+          description: Minutes worked so far (finished blocks).
+        scheduledMinutes:
+          type: number
+          description: Minutes on the plan from today onwards.
+        forecastMinutes:
+          type: number
+          description: The estimate scaled by the learned factor.
+        neededMinutes:
+          type: number
+          description: Minutes "Plan my day" would still place; 0 for closed tasks.
+        factor:
+          $ref: "#/components/schemas/FactorDto"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskBlockDto"
+      required:
+        - id
+        - title
+        - notes
+        - estimateMinutes
+        - priority
+        - dueDate
+        - status
+        - closedAt
+        - area
+        - loggedMinutes
+        - scheduledMinutes
+        - forecastMinutes
+        - neededMinutes
+        - factor
+        - createdAt
+        - updatedAt
+        - blocks
+    UpdateTaskDto:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        notes:
+          type: string
+          maxLength: 2000
+        estimateMinutes:
+          type: number
+          minimum: 5
+          maximum: 600
+        priority:
+          type: string
+          enum:
+            - HIGH
+            - NORMAL
+            - LOW
+        dueDate:
+          type: string
+          nullable: true
+        areaId:
+          type: string
+          nullable: true
+          format: uuid
+    SpanDto:
+      type: object
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+        minutes:
+          type: number
+      required:
+        - start
+        - end
+        - minutes
+    BlockTaskDto:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        estimateMinutes:
+          type: number
+      required:
+        - id
+        - title
+        - status
+        - estimateMinutes
+    BlockDto:
+      type: object
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+        start:
+          type: string
+        end:
+          type: string
+        durationMinutes:
+          type: number
+        kind:
+          enum:
+            - TASK
+            - EVENT
+            - BREAK
+          type: string
+        title:
+          type: string
+          description: The block's own title, or its task's title.
+        task:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/BlockTaskDto"
+        area:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/AreaRefDto"
+        pinned:
+          type: boolean
+        status:
+          description: Stored status.
+          enum:
+            - DONE
+            - PLANNED
+            - ACTIVE
+            - SKIPPED
+          type: string
+        displayStatus:
+          description: "Status for display: PLANNED blocks whose time has passed are MISSED."
+          enum:
+            - DONE
+            - PLANNED
+            - ACTIVE
+            - SKIPPED
+            - MISSED
+          type: string
+        source:
+          description: MANUAL or AUTO (placed by "Plan my day").
+          enum:
+            - MANUAL
+            - AUTO
+          type: string
+        startedAt:
+          type: string
+          nullable: true
+        finishedAt:
+          type: string
+          nullable: true
+        actualMinutes:
+          type: number
+          nullable: true
+        actions:
+          description: "Actions allowed right now: start, finish, stop, reopen, skip, restore."
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - date
+        - start
+        - end
+        - durationMinutes
+        - kind
+        - title
+        - task
+        - area
+        - pinned
+        - status
+        - displayStatus
+        - source
+        - startedAt
+        - finishedAt
+        - actualMinutes
+        - actions
+    DaySummaryDto:
+      type: object
+      properties:
+        plannedFocusMinutes:
+          type: number
+          description: Minutes of task blocks that are not skipped.
+        doneFocusMinutes:
+          type: number
+          description: Minutes logged on finished task blocks.
+        otherMinutes:
+          type: number
+          description: Minutes of events and breaks that are not skipped.
+        freeMinutes:
+          type: number
+          description: Free minutes left in the working window (from now, for today).
+      required:
+        - plannedFocusMinutes
+        - doneFocusMinutes
+        - otherMinutes
+        - freeMinutes
+    DayDto:
+      type: object
+      properties:
+        date:
+          type: string
+        today:
+          type: string
+          description: Today's date in your time zone.
+        isToday:
+          type: boolean
+        isPast:
+          type: boolean
+        now:
+          type: string
+          nullable: true
+          description: Current local time ("HH:MM") when this is today, else null.
+        window:
+          $ref: "#/components/schemas/SpanDto"
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/BlockDto"
+        freeGaps:
+          description: Free time in the working window, from now for today.
+          type: array
+          items:
+            $ref: "#/components/schemas/SpanDto"
+        summary:
+          $ref: "#/components/schemas/DaySummaryDto"
+        activeBlockId:
+          type: string
+          nullable: true
+          description: Your running block on any day, if one exists.
+      required:
+        - date
+        - today
+        - isToday
+        - isPast
+        - now
+        - window
+        - blocks
+        - freeGaps
+        - summary
+        - activeBlockId
+    PlanRequestDto:
+      type: object
+      properties:
+        apply:
+          type: boolean
+          description: "false (default): preview only. true: create the proposed blocks."
+        taskIds:
+          description: "Plan only these tasks (default: every open task that still needs time)."
+          maxItems: 200
+          type: array
+          items:
+            type: string
+            format: uuid
+        allowSplit:
+          type: boolean
+          description: Allow long tasks to be split across gaps (default true).
+    ProposalDto:
+      type: object
+      properties:
+        taskId:
+          type: string
+        title:
+          type: string
+        area:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/AreaRefDto"
+        start:
+          type: string
+        end:
+          type: string
+        minutes:
+          type: number
+      required:
+        - taskId
+        - title
+        - area
+        - start
+        - end
+        - minutes
+    UnplacedDto:
+      type: object
+      properties:
+        taskId:
+          type: string
+        title:
+          type: string
+        neededMinutes:
+          type: number
+        placedMinutes:
+          type: number
+        reason:
+          type: string
+          enum:
+            - NO_ROOM
+            - PARTLY_PLACED
+      required:
+        - taskId
+        - title
+        - neededMinutes
+        - placedMinutes
+        - reason
+    PlanResultDto:
+      type: object
+      properties:
+        date:
+          type: string
+        applied:
+          type: boolean
+        window:
+          $ref: "#/components/schemas/SpanDto"
+        proposals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProposalDto"
+        unplaced:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnplacedDto"
+        freeMinutesBefore:
+          type: number
+        freeMinutesAfter:
+          type: number
+        blocks:
+          description: The day's blocks after applying (empty for a preview).
+          type: array
+          items:
+            $ref: "#/components/schemas/BlockDto"
+      required:
+        - date
+        - applied
+        - window
+        - proposals
+        - unplaced
+        - freeMinutesBefore
+        - freeMinutesAfter
+        - blocks
+    ReflowRequestDto:
+      type: object
+      properties:
+        apply:
+          type: boolean
+          description: "false (default): preview only. true: move the blocks."
+        from:
+          type: string
+          description: Reflow from this local time. Defaults to now (rounded up to 5 minutes) for today.
+    ReflowMoveDto:
+      type: object
+      properties:
+        blockId:
+          type: string
+        title:
+          type: string
+        from:
+          $ref: "#/components/schemas/SpanDto"
+        to:
+          $ref: "#/components/schemas/SpanDto"
+      required:
+        - blockId
+        - title
+        - from
+        - to
+    ReflowBumpDto:
+      type: object
+      properties:
+        blockId:
+          type: string
+        title:
+          type: string
+        start:
+          type: string
+        end:
+          type: string
+      required:
+        - blockId
+        - title
+        - start
+        - end
+    ReflowResultDto:
+      type: object
+      properties:
+        date:
+          type: string
+        from:
+          type: string
+        applied:
+          type: boolean
+        moves:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReflowMoveDto"
+        bumped:
+          description: Blocks that no longer fit the working day; applying marks them skipped.
+          type: array
+          items:
+            $ref: "#/components/schemas/ReflowBumpDto"
+        unchanged:
+          type: number
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/BlockDto"
+      required:
+        - date
+        - from
+        - applied
+        - moves
+        - bumped
+        - unchanged
+        - blocks
+    ReviewAreaDto:
+      type: object
+      properties:
+        area:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/AreaRefDto"
+        minutes:
+          type: number
+      required:
+        - area
+        - minutes
+    ReviewEstimateDto:
+      type: object
+      properties:
+        taskId:
+          type: string
+        title:
+          type: string
+        area:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/AreaRefDto"
+        estimateMinutes:
+          type: number
+        actualMinutes:
+          type: number
+        ratio:
+          type: number
+        verdict:
+          type: string
+          enum:
+            - UNDER
+            - ON
+            - OVER
+      required:
+        - taskId
+        - title
+        - area
+        - estimateMinutes
+        - actualMinutes
+        - ratio
+        - verdict
+    ReviewCarryOverDto:
+      type: object
+      properties:
+        taskId:
+          type: string
+        title:
+          type: string
+        neededMinutes:
+          type: number
+      required:
+        - taskId
+        - title
+        - neededMinutes
+    DayReviewDto:
+      type: object
+      properties:
+        date:
+          type: string
+        plannedFocusMinutes:
+          type: number
+        doneFocusMinutes:
+          type: number
+        blocks:
+          type: object
+          properties:
+            total:
+              type: number
+            done:
+              type: number
+            skipped:
+              type: number
+            missed:
+              type: number
+            open:
+              type: number
+          required:
+            - total
+            - done
+            - skipped
+            - missed
+            - open
+        followThroughPercent:
+          type: number
+          nullable: true
+        byArea:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewAreaDto"
+        estimates:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewEstimateDto"
+        carryOver:
+          description: Open tasks that had blocks this day and still need time.
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewCarryOverDto"
+      required:
+        - date
+        - plannedFocusMinutes
+        - doneFocusMinutes
+        - blocks
+        - followThroughPercent
+        - byArea
+        - estimates
+        - carryOver
+    CreateBlockDto:
+      type: object
+      properties:
+        date:
+          type: string
+          description: Local date, YYYY-MM-DD.
+        start:
+          type: string
+          description: Local start time, HH:MM.
+        end:
+          type: string
+          description: Local end time, HH:MM (24:00 allowed). At least 5 minutes after the start.
+        kind:
+          type: string
+          enum:
+            - TASK
+            - EVENT
+            - BREAK
+        taskId:
+          type: string
+          description: Required for TASK blocks; must be an open task of yours.
+          format: uuid
+        title:
+          type: string
+          description: Required for EVENT and BREAK blocks.
+          minLength: 1
+          maxLength: 120
+        pinned:
+          type: boolean
+          description: Pinned blocks are never moved by reflow. Events are always pinned.
+      required:
+        - date
+        - start
+        - end
+        - kind
+    UpdateBlockDto:
+      type: object
+      properties:
+        date:
+          type: string
+        start:
+          type: string
+        end:
+          type: string
+        title:
+          type: string
+          description: Events and breaks only; task blocks show their task's title.
+          minLength: 1
+          maxLength: 120
+        pinned:
+          type: boolean
+    FinishBlockDto:
+      type: object
+      properties:
+        actualMinutes:
+          type: number
+          description: Minutes actually worked. Defaults to the timer (running blocks) or the planned length.
+          minimum: 1
+          maximum: 1440
+        taskDone:
+          type: boolean
+          description: Also mark the task done (its later planned blocks are removed).
+    CalibrationSampleDto:
+      type: object
+      properties:
+        taskId:
+          type: string
+        title:
+          type: string
+        estimateMinutes:
+          type: number
+        actualMinutes:
+          type: number
+        ratio:
+          type: number
+        closedAt:
+          type: string
+      required:
+        - taskId
+        - title
+        - estimateMinutes
+        - actualMinutes
+        - ratio
+        - closedAt
+    CalibrationRowDto:
+      type: object
+      properties:
+        factor:
+          type: number
+          description: Multiply estimates by this; 1 until there are 3 samples.
+        samples:
+          type: number
+        confident:
+          type: boolean
+        recent:
+          description: Newest first, at most 10.
+          type: array
+          items:
+            $ref: "#/components/schemas/CalibrationSampleDto"
+      required:
+        - factor
+        - samples
+        - confident
+        - recent
+    AreaCalibrationDto:
+      type: object
+      properties:
+        factor:
+          type: number
+          description: Multiply estimates by this; 1 until there are 3 samples.
+        samples:
+          type: number
+        confident:
+          type: boolean
+        recent:
+          description: Newest first, at most 10.
+          type: array
+          items:
+            $ref: "#/components/schemas/CalibrationSampleDto"
+        area:
+          $ref: "#/components/schemas/AreaRefDto"
+        effectiveFactor:
+          type: number
+          description: "What the planner uses for this area: its own factor, the overall one or 1."
+        source:
+          type: string
+          enum:
+            - AREA
+            - OVERALL
+            - DEFAULT
+      required:
+        - factor
+        - samples
+        - confident
+        - recent
+        - area
+        - effectiveFactor
+        - source
+    CalibrationReportDto:
+      type: object
+      properties:
+        overall:
+          $ref: "#/components/schemas/CalibrationRowDto"
+        areas:
+          type: array
+          items:
+            $ref: "#/components/schemas/AreaCalibrationDto"
+        minimumSamples:
+          type: number
+          description: Tasks without an area use the overall factor once it is confident.
+      required:
+        - overall
+        - areas
+        - minimumSamples
+    AreaMinutesDto:
+      type: object
+      properties:
+        areaId:
+          type: string
+          nullable: true
+          description: Null for tasks without an area.
+        minutes:
+          type: number
+      required:
+        - areaId
+        - minutes
+    WeekDayDto:
+      type: object
+      properties:
+        date:
+          type: string
+        plannedFocusMinutes:
+          type: number
+        doneFocusMinutes:
+          type: number
+        byArea:
+          type: array
+          items:
+            $ref: "#/components/schemas/AreaMinutesDto"
+      required:
+        - date
+        - plannedFocusMinutes
+        - doneFocusMinutes
+        - byArea
+    WeekDto:
+      type: object
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeekDayDto"
+        areas:
+          type: array
+          items:
+            $ref: "#/components/schemas/AreaRefDto"
+        totals:
+          type: object
+          properties:
+            plannedFocusMinutes:
+              type: number
+            doneFocusMinutes:
+              type: number
+            tasksCompleted:
+              type: number
+          required:
+            - plannedFocusMinutes
+            - doneFocusMinutes
+            - tasksCompleted
+        previousWeek:
+          type: object
+          properties:
+            doneFocusMinutes:
+              type: number
+          required:
+            - doneFocusMinutes
+      required:
+        - start
+        - end
+        - days
+        - areas
+        - totals
+        - previousWeek
