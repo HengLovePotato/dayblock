@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { CLOCK, type Clock, systemClock } from './clock/clock.js';
 import type { AppConfig } from './config/config.js';
 import { APP_CONFIG } from './config/tokens.js';
+import { DaysModule } from './days/days.module.js';
 import { HealthController } from './health/health.controller.js';
 import { InsightsModule } from './insights/insights.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -23,6 +24,7 @@ export class AppModule {
         AuthModule,
         AreasModule,
         TasksModule,
+        DaysModule,
         InsightsModule,
       ],
       controllers: [HealthController],
