@@ -58,6 +58,11 @@ describe('forecast and need', () => {
     expect(neededMinutes({ ...base, loggedMinutes: 80, scheduledMinutes: 0 })).toBe(25);
   });
 
+  it('lets already scheduled blocks absorb a short remainder', () => {
+    expect(neededMinutes({ ...base, loggedMinutes: 0, scheduledMinutes: 80 })).toBe(0);
+    expect(neededMinutes({ ...base, loggedMinutes: 0, scheduledMinutes: 65 })).toBe(25);
+  });
+
   it('asks for one more chunk when an open task has overrun with nothing scheduled', () => {
     expect(neededMinutes({ ...base, loggedMinutes: 120, scheduledMinutes: 0 })).toBe(25);
     expect(neededMinutes({ ...base, loggedMinutes: 120, scheduledMinutes: 30 })).toBe(0);

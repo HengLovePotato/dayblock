@@ -65,15 +65,17 @@ export interface NeedInput {
 }
 
 /**
- * Minutes still to put on the plan for an open task. When the work has already used up its
- * forecast but the task is still open and nothing is scheduled, one more minimum-length chunk is
- * needed: the task is clearly not finished. A small remainder is rounded up to the minimum chunk,
- * because the planner never creates blocks shorter than that.
+ * Minutes still to put on the plan for an open task:
+ * - the calibrated forecast minus logged and scheduled minutes, rounded up to 5;
+ * - a remainder shorter than the minimum chunk is ignored when blocks are already scheduled (they
+ *   absorb it), and rounded up to one chunk when nothing is scheduled (the planner never creates
+ *   blocks shorter than that);
+ * - when the work has used up its forecast but the task is still open and nothing is scheduled,
+ *   one more chunk is needed: the task is clearly not finished.
  */
 export function neededMinutes(input: NeedInput): number {
   const forecast = forecastMinutes(input.estimateMinutes, input.factor);
   const remaining = forecast - input.loggedMinutes - input.scheduledMinutes;
-  if (remaining > 0) return Math.max(roundUpTo(remaining, 5), input.minChunkMinutes);
-  if (input.scheduledMinutes === 0) return input.minChunkMinutes;
-  return 0;
+  if (remaining >= input.minChunkMinutes) return roundUpTo(remaining, 5);
+  return input.scheduledMinutes === 0 ? input.minChunkMinutes : 0;
 }
