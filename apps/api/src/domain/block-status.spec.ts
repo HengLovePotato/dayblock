@@ -41,19 +41,39 @@ describe('block state machine', () => {
 });
 
 describe('displayStatus', () => {
+  it('never marks events or breaks as missed', () => {
+    for (const kind of ['EVENT', 'BREAK'] as const) {
+      expect(
+        displayStatus({ kind, status: 'PLANNED', day: '2026-12-29', end: 600 }, '2026-12-30', 0),
+      ).toBe('PLANNED');
+    }
+  });
+
   it('marks planned blocks in the past as missed', () => {
-    expect(displayStatus({ status: 'PLANNED', day: '2026-12-29', end: 600 }, '2026-12-30', 0)).toBe(
-      'MISSED',
-    );
     expect(
-      displayStatus({ status: 'PLANNED', day: '2026-12-30', end: 600 }, '2026-12-30', 600),
+      displayStatus(
+        { kind: 'TASK', status: 'PLANNED', day: '2026-12-29', end: 600 },
+        '2026-12-30',
+        0,
+      ),
     ).toBe('MISSED');
     expect(
-      displayStatus({ status: 'PLANNED', day: '2026-12-30', end: 600 }, '2026-12-30', 599),
+      displayStatus(
+        { kind: 'TASK', status: 'PLANNED', day: '2026-12-30', end: 600 },
+        '2026-12-30',
+        600,
+      ),
+    ).toBe('MISSED');
+    expect(
+      displayStatus(
+        { kind: 'TASK', status: 'PLANNED', day: '2026-12-30', end: 600 },
+        '2026-12-30',
+        599,
+      ),
     ).toBe('PLANNED');
-    expect(displayStatus({ status: 'DONE', day: '2026-12-29', end: 600 }, '2026-12-30', 0)).toBe(
-      'DONE',
-    );
+    expect(
+      displayStatus({ kind: 'TASK', status: 'DONE', day: '2026-12-29', end: 600 }, '2026-12-30', 0),
+    ).toBe('DONE');
   });
 });
 

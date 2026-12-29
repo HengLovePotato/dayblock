@@ -36,7 +36,7 @@ export function toBlockDto(block: BlockWithTask, today: string, nowMinute: numbe
     pinned: block.pinned || block.kind === 'EVENT',
     status: block.status,
     displayStatus: displayStatus(
-      { status: block.status, day: date, end: block.endMinute },
+      { kind: block.kind, status: block.status, day: date, end: block.endMinute },
       today,
       nowMinute,
     ),

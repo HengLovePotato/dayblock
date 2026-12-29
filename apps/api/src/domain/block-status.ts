@@ -61,13 +61,16 @@ export function elapsedMinutes(startedAt: Date, now: Date): number {
   return Math.min(1440, Math.max(1, minutes));
 }
 
-/** PLANNED blocks whose time has passed are shown as MISSED. */
+/**
+ * PLANNED task blocks whose time has passed are shown as MISSED. Events and breaks simply happen
+ * (or not); they are never "missed".
+ */
 export function displayStatus(
-  block: { status: BlockStatus; day: string; end: number },
+  block: { kind: BlockKind; status: BlockStatus; day: string; end: number },
   today: string,
   nowMinute: number,
 ): DisplayStatus {
-  if (block.status !== 'PLANNED') return block.status;
+  if (block.kind !== 'TASK' || block.status !== 'PLANNED') return block.status;
   if (block.day < today || (block.day === today && block.end <= nowMinute)) return 'MISSED';
   return 'PLANNED';
 }

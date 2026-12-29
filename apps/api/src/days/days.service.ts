@@ -325,7 +325,7 @@ export class DaysService {
       blocks.map((b) => ({
         kind: b.kind,
         status: displayStatus(
-          { status: b.status, day: date, end: b.endMinute },
+          { kind: b.kind, status: b.status, day: date, end: b.endMinute },
           ctx.today,
           ctx.nowMinute,
         ),
