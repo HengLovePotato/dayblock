@@ -19,3 +19,9 @@ export class ApiError extends HttpException {
 
 export const notFound = (what: string) =>
   new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND', `${what} not found.`);
+
+/** A 422 for one field, in the same shape as DTO validation failures. */
+export const fieldError = (field: string, message: string) =>
+  new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION_FAILED', message, {
+    fields: [{ field, messages: [message] }],
+  });
