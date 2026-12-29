@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor U as Person
+    participant W as Web app
+    participant A as API (AuthController)
+    participant S as AuthService
+    participant D as PostgreSQL
+
+    U->>W: Email + password, Sign in
+    W->>A: POST /api/auth/login {email, password}
+    A->>A: Validate DTO (lower-case email)
+    A->>S: login(dto)
+    S->>D: SELECT user BY email
+    S->>S: bcrypt.compare (dummy hash if unknown)
+    alt wrong email or password
+        S-->>A: 401 INVALID_CREDENTIALS
+        A-->>W: { error }
+    else ok
+        S->>S: token = 32 random bytes (base64url)
+        S->>D: INSERT session (SHA-256(token), expires_at)
+        S-->>A: user, token
+        A-->>W: 200 user + Set-Cookie dayblock_session (httpOnly, SameSite=Lax)
+    end
+    Note over W,A: Later requests send the cookie (or Authorization: Bearer)
+    W->>A: GET /api/days/2026-12-30
+    A->>S: AuthGuard: authenticate(token)
+    S->>D: SELECT session BY token hash JOIN user
+    S-->>A: AuthUser (id, time zone, planner settings)
+    A-->>W: 200 day

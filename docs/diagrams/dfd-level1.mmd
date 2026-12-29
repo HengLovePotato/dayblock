@@ -1,0 +1,46 @@
+flowchart LR
+    person["Person"]
+
+    p1(("1.0<br/>Authenticate"))
+    p2(("2.0<br/>Manage areas<br/>and tasks"))
+    p3(("3.0<br/>Place and run<br/>blocks"))
+    p4(("4.0<br/>Plan my day"))
+    p5(("5.0<br/>Reflow<br/>(running late)"))
+    p6(("6.0<br/>Calibrate<br/>estimates"))
+    p7(("7.0<br/>Review and<br/>insights"))
+
+    d1[("D1 users + sessions")]
+    d2[("D2 areas + tasks")]
+    d3[("D3 blocks")]
+
+    person -- "email, password, settings" --> p1
+    p1 -- "session cookie" --> person
+    p1 <--> d1
+
+    person -- "areas, tasks, estimates" --> p2
+    p2 <--> d2
+
+    person -- "new / moved blocks,<br/>start, finish, skip" --> p3
+    p3 <--> d3
+    p3 -- "task done" --> d2
+
+    person -- "date, apply?" --> p4
+    d1 -- "working window, buffer,<br/>chunk sizes, time zone" --> p4
+    d2 -- "open tasks" --> p4
+    d3 -- "busy time, logged and<br/>scheduled minutes" --> p4
+    p6 -- "factor per area" --> p4
+    p4 -- "AUTO task blocks" --> d3
+    p4 -- "proposals, what does not fit" --> person
+
+    person -- "running late" --> p5
+    d3 -- "today's<br/>blocks" --> p5
+    p5 -- "moved / skipped blocks" --> d3
+    p5 -- "moves, bumped" --> person
+
+    d2 -- "finished tasks" --> p6
+    d3 -- "actual minutes" --> p6
+
+    d3 --> p7
+    d2 --> p7
+    p6 --> p7
+    p7 -- "follow-through, estimates,<br/>carry-over, weekly focus" --> person

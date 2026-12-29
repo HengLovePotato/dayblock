@@ -1,0 +1,19 @@
+stateDiagram-v2
+    direction LR
+    [*] --> PLANNED: create (MANUAL)<br/>or Plan my day (AUTO)
+    PLANNED --> ACTIVE: start (today, task open,<br/>no other running block)
+    ACTIVE --> DONE: finish (minutes from timer<br/>or given, taskDone?)
+    PLANNED --> DONE: finish (log afterwards,<br/>not for future days)
+    ACTIVE --> PLANNED: stop (timer cancelled)
+    DONE --> PLANNED: reopen (task open,<br/>logged time removed)
+    PLANNED --> SKIPPED: skip, or bumped by reflow
+    SKIPPED --> PLANNED: restore (slot still free)
+    PLANNED --> [*]: delete
+    SKIPPED --> [*]: delete
+
+    note right of PLANNED
+        Shown as MISSED when a task block's
+        end has passed (derived, never stored).
+        EVENT and BREAK blocks only ever
+        use PLANNED and SKIPPED.
+    end note

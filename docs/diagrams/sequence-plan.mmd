@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    actor U as Person
+    participant W as Web app
+    participant C as DaysController
+    participant S as DaysService
+    participant K as WorkloadService
+    participant P as planner.ts (pure)
+    participant D as PostgreSQL
+
+    U->>W: Plan my day
+    W->>C: POST /api/days/2026-12-30/plan {apply: false}
+    C->>S: plan(user, date, dto)
+    S->>S: date ≥ today in user's zone? (else 422 DAY_IN_PAST)
+    S->>D: blocks of the day, open tasks
+    S->>K: calibrations(user), loads(tasks, today)
+    K->>D: DONE tasks with actual minutes, DONE / upcoming blocks
+    K-->>S: factor per area, logged + scheduled minutes
+    S->>S: need = forecast − logged − scheduled
+    S->>P: planDay(candidates, window from now, busy, buffer, chunks)
+    P-->>S: proposals + unplaced
+    S-->>W: preview
+    W-->>U: Proposed blocks, what doesn't fit
+    U->>W: Add 4 blocks
+    W->>C: POST …/plan {apply: true}
+    C->>S: plan(…)
+    S->>D: BEGIN, pg_advisory_xact_lock(user, day)
+    S->>D: re-read blocks, tasks, loads (same rules)
+    S->>P: planDay(…)
+    S->>D: INSERT AUTO task blocks
+    S->>D: COMMIT (deferred no-overlap constraint checked)
+    S-->>W: result + the day's blocks

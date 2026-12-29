@@ -1,0 +1,61 @@
+erDiagram
+    USERS ||--o{ SESSIONS : "signs in with"
+    USERS ||--o{ AREAS : owns
+    USERS ||--o{ TASKS : owns
+    USERS ||--o{ BLOCKS : plans
+    AREAS |o--o{ TASKS : "groups (SET NULL on delete)"
+    TASKS |o--o{ BLOCKS : "is worked on in (TASK blocks only)"
+
+    USERS {
+        uuid id PK
+        text email UK "lower-case"
+        text password_hash "bcrypt"
+        text display_name
+        text timezone "IANA zone"
+        int day_start_minute "540 = 09:00"
+        int day_end_minute "at least 60 after start"
+        int buffer_minutes "0-30"
+        int min_chunk_minutes "10-120"
+        int max_block_minutes "30-240, >= min chunk"
+    }
+    SESSIONS {
+        uuid id PK
+        uuid user_id FK
+        text token_hash UK "SHA-256 of the token"
+        timestamptz expires_at
+        timestamptz last_used_at
+    }
+    AREAS {
+        uuid id PK
+        uuid user_id FK
+        text name "unique per user, any case"
+        text color "palette key"
+        timestamptz archived_at "null = active"
+    }
+    TASKS {
+        uuid id PK
+        uuid user_id FK
+        uuid area_id FK "nullable"
+        text title
+        text notes
+        int estimate_minutes "5-600"
+        task_priority priority "HIGH, NORMAL, LOW"
+        date due_date "nullable"
+        task_status status "OPEN, DONE, DROPPED"
+        timestamptz closed_at "set iff not OPEN"
+    }
+    BLOCKS {
+        uuid id PK
+        uuid user_id FK
+        date day "local calendar date"
+        int start_minute "0-1435"
+        int end_minute "start+5 to 1440"
+        block_kind kind "TASK, EVENT, BREAK"
+        uuid task_id FK "TASK blocks only"
+        text title "EVENT and BREAK only"
+        bool pinned
+        block_status status "PLANNED, ACTIVE, DONE, SKIPPED"
+        block_source source "MANUAL, AUTO"
+        timestamptz started_at
+        int actual_minutes "set iff DONE"
+    }

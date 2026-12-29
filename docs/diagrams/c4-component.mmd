@@ -1,0 +1,53 @@
+flowchart LR
+    web["Web app"]
+
+    subgraph api["API container (NestJS)"]
+        guard["<b>AuthGuard</b><br/>global; cookie or Bearer token"]
+        subgraph controllers["Controllers + DTO validation"]
+            authC["AuthController<br/>/auth"]
+            areasC["AreasController<br/>/areas"]
+            tasksC["TasksController<br/>/tasks"]
+            daysC["DaysController<br/>/days/:date"]
+            blocksC["BlocksController<br/>/blocks"]
+            insightsC["InsightsController<br/>/insights"]
+        end
+        subgraph services["Services (transactions, locks)"]
+            authS["AuthService"]
+            areasS["AreasService"]
+            tasksS["TasksService"]
+            daysS["DaysService<br/>view, plan, reflow, review"]
+            blocksS["BlocksService<br/>place, move, timer"]
+            workload["WorkloadService<br/>calibration, logged/scheduled"]
+            insightsS["InsightsService"]
+        end
+        subgraph domain["Domain (pure functions, unit-tested)"]
+            planner["planner.ts"]
+            reflowD["reflow.ts"]
+            calib["calibration.ts"]
+            status["block-status.ts"]
+            review["review.ts"]
+            intervals["intervals.ts + time.ts"]
+        end
+        prisma["PrismaService<br/>+ advisory locks"]
+        filter["AllExceptionsFilter<br/>error envelope"]
+    end
+    db[("PostgreSQL")]
+
+    web --> guard --> controllers
+    authC --> authS
+    areasC --> areasS
+    tasksC --> tasksS
+    daysC --> daysS
+    blocksC --> blocksS
+    insightsC --> insightsS
+    tasksS --> workload
+    daysS --> workload
+    insightsS --> workload
+    blocksS --> tasksS
+    daysS --> planner
+    daysS --> reflowD
+    daysS --> review
+    workload --> calib
+    blocksS --> status
+    planner --> intervals
+    services --> prisma --> db

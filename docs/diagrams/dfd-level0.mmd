@@ -1,0 +1,8 @@
+flowchart LR
+    person["Person planning their day"]
+    system(("0<br/>Dayblock"))
+    calendar["Their calendar app<br/>(outside the system)"]
+
+    person -- "account, settings, areas,<br/>tasks with estimates, events and breaks,<br/>plan / reflow / start / finish / skip" --> system
+    system -- "day timeline, free time, proposed plan,<br/>moved and bumped blocks, reviews,<br/>calibrated estimates, weekly focus" --> person
+    calendar -. "meetings copied in<br/>by hand as events" .-> person

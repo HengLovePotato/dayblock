@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor U as Person
+    participant W as Web app
+    participant S as DaysService
+    participant R as reflow.ts (pure)
+    participant D as PostgreSQL
+
+    U->>W: Running late (11:12)
+    W->>S: POST /api/days/today/reflow {apply: false}
+    S->>S: from = now rounded up to 5 min (11:15)
+    S->>D: today's blocks
+    S->>R: reflow(blocks, from, dayEnd, buffer)
+    Note right of R: anchors: events, pinned, running (to now), done<br/>movable: planned, unpinned task + break blocks
+    R-->>S: moves, bumped, unchanged
+    S-->>W: preview
+    U->>W: Move blocks
+    W->>S: POST …/reflow {apply: true, from: "11:15"}
+    S->>D: BEGIN, advisory lock (user, day)
+    S->>R: reflow(…) again on fresh data
+    S->>D: UPDATE moved blocks' minutes
+    S->>D: UPDATE bumped blocks SET status = SKIPPED
+    S->>D: COMMIT (exclusion constraint deferred to here)
+    S-->>W: result + blocks

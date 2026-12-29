@@ -1,0 +1,16 @@
+flowchart TB
+    person["<b>Person</b><br/><i>[Person]</i><br/>Knowledge worker, student or freelancer<br/>who time-blocks their day"]
+    dayblock["<b>Dayblock</b><br/><i>[Software system]</i><br/>Plans tasks into free time, reflows<br/>the day, learns real task durations"]
+    browser["<b>Web browser</b><br/><i>[External]</i><br/>Desktop or phone"]
+    calendar["<b>Calendar app</b><br/><i>[External, not integrated]</i><br/>Meetings are added to Dayblock<br/>by hand as events (v0.1)"]
+
+    person -- "Uses" --> browser
+    browser -- "HTTPS (HTML, JSON API)" --> dayblock
+    person -. "Reads meetings from" .-> calendar
+
+    classDef personNode fill:#08427b,stroke:#052e56,color:#fff
+    classDef systemNode fill:#1168bd,stroke:#0b4884,color:#fff
+    classDef externalNode fill:#999,stroke:#6b6b6b,color:#fff
+    class person personNode
+    class dayblock systemNode
+    class browser,calendar externalNode
