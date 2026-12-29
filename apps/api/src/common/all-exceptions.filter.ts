@@ -22,19 +22,40 @@ const STATUS_CODES: Partial<Record<number, string>> = {
   429: 'RATE_LIMITED',
 };
 
+/** Serialises an error with its non-enumerable fields (message, cause) at every depth. */
+function errorText(value: unknown): string {
+  const seen = new WeakSet<object>();
+  try {
+    return (
+      JSON.stringify(value, (_key, v: unknown) => {
+        if (typeof v !== 'object' || v === null) return v;
+        if (seen.has(v)) return undefined;
+        seen.add(v);
+        if (v instanceof Error) {
+          return Object.fromEntries(
+            Object.getOwnPropertyNames(v).map((name) => [
+              name,
+              (v as unknown as Record<string, unknown>)[name],
+            ]),
+          );
+        }
+        return v;
+      }) ?? ''
+    );
+  } catch {
+    return String(value);
+  }
+}
+
 /**
  * True when PostgreSQL rejected a write with the `blocks_no_overlap` exclusion constraint
  * (SQLSTATE 23P01). Prisma wraps driver-adapter errors differently by version, so look through the
- * error, its cause chain and its metadata for the code or the constraint name.
+ * whole error, including its cause chain and metadata, for the code or the constraint name.
  */
 export function isOverlapViolation(error: unknown): boolean {
-  let current: unknown = error;
-  for (let depth = 0; current && depth < 5; depth += 1) {
-    const text = JSON.stringify(current, Object.getOwnPropertyNames(current as object)) ?? '';
-    if (text.includes('23P01') || text.includes('blocks_no_overlap')) return true;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return false;
+  if (error === null || error === undefined) return false;
+  const text = errorText(error);
+  return text.includes('23P01') || text.includes('blocks_no_overlap');
 }
 
 /** Turns every error into the `{ error: { code, message, details } }` shape. */
