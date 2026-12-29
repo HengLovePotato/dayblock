@@ -108,7 +108,8 @@ export class DaysService {
       this.prisma.block.findFirst({ where: { userId: user.id, status: 'ACTIVE' } }),
     ]);
     const window = this.window(user, ctx);
-    const gaps = ctx.isPast ? [] : freeGaps(window, busyIntervals(blocks, ctx), 0, 5);
+    // Slivers shorter than 10 minutes (usually planner buffers) are not worth showing as free time.
+    const gaps = ctx.isPast ? [] : freeGaps(window, busyIntervals(blocks, ctx), 0, 10);
     const live = blocks.filter((b) => b.status !== 'SKIPPED');
     return {
       date,
