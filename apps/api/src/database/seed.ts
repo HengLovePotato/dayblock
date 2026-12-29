@@ -103,7 +103,9 @@ async function seedMaya(prisma: PrismaClient, passwordHash: string, now: Date) {
 
   for (const day of pastDays) await event(day, '09:30', '09:45', 'Team stand-up');
 
-  // Lay finished work across the past weekdays, three slots a day.
+  // Lay finished work across the past weekdays, newest first, three slots a day. The last weekday
+  // is left for its own blocks below.
+  const workDays = pastDays.slice(0, -1).reverse();
   let slot = 0;
   for (const [area, title, estimate, actuals] of FINISHED) {
     const task = await prisma.task.create({
@@ -118,7 +120,7 @@ async function seedMaya(prisma: PrismaClient, passwordHash: string, now: Date) {
     });
     let finishedAt = new Date(0);
     for (const actual of actuals) {
-      const day = pastDays[Math.floor(slot / SLOTS.length) % pastDays.length]!;
+      const day = workDays[Math.floor(slot / SLOTS.length) % workDays.length]!;
       const start = SLOTS[slot % SLOTS.length]!;
       const planned = Math.min(90, Math.ceil(estimate / actuals.length / 5) * 5);
       finishedAt = at(day, start + actual);
