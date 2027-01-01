@@ -7,7 +7,7 @@
 **A time-blocking day planner that fits your tasks around your meetings, reflows the rest of the
 day when you run late, and learns how long your work really takes.**
 
-[![CI](https://github.com/YOUR-USERNAME/dayblock/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-USERNAME/dayblock/actions/workflows/ci.yml)
+[![CI](https://github.com/HengLovePotato/dayblock/actions/workflows/ci.yml/badge.svg)](https://github.com/HengLovePotato/dayblock/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)
 ![NestJS](https://img.shields.io/badge/NestJS-12-e0234e?logo=nestjs&logoColor=white)
@@ -103,7 +103,7 @@ needs and factors are computed on read. Details: [ARCHITECTURE.md](docs/ARCHITEC
 ### With Docker (one command)
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/dayblock.git
+git clone https://github.com/HengLovePotato/dayblock.git
 cd dayblock
 docker compose up --build
 ```
